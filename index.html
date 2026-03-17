@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pro PDF Master - SHADOW JOKER</title>
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;500;700&family=Space+Mono&display=swap" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    
+    <style>
+        :root {
+            --nothing-red: #ff3131;
+            --bg: #000000;
+            --card: #121212;
+            --text: #ffffff;
+            --accent: #ffffff;
+            --nav-bg: #111111;
+        }
+
+        [data-theme="light"] {
+            --bg: #f5f5f5;
+            --card: #ffffff;
+            --text: #000000;
+            --accent: #000000;
+            --nav-bg: #eeeeee;
+        }
+
+        * {
+            margin: 0; padding: 0; box-sizing: border-box;
+            font-family: 'Space Grotesk', sans-serif;
+        }
+
+        body {
+            background-color: var(--bg);
+            color: var(--text);
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        header {
+            padding: 15px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid rgba(128, 128, 128, 0.2);
+            backdrop-filter: blur(10px);
+        }
+
+        .logo { font-weight: 700; letter-spacing: 2px; font-size: 1.1rem; }
+        .logo span { color: var(--nothing-red); }
+
+        .view {
+            display: none;
+            flex: 1;
+            padding: 15px;
+            overflow-y: auto;
+            padding-bottom: 100px;
+        }
+
+        .view.active { display: block; animation: fadeIn 0.3s; }
+
+        @keyframes fadeIn { from {opacity: 0;} to {opacity: 1;} }
+
+        /* PDF Viewer Container */
+        .pdf-frame-container {
+            width: 100%;
+            height: 60vh;
+            background: var(--card);
+            border-radius: 15px;
+            border: 1px solid rgba(128, 128, 128, 0.2);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+            margin-bottom: 15px;
+        }
+
+        iframe { width: 100%; height: 100%; border: none; }
+
+        /* Tools Design */
+        .tool-card {
+            background: var(--card);
+            padding: 20px;
+            border-radius: 18px;
+            border: 1px solid rgba(255, 49, 49, 0.15);
+            margin-bottom: 20px;
+        }
+
+        .btn {
+            background: var(--accent);
+            color: var(--bg);
+            padding: 12px;
+            border-radius: 10px;
+            border: none;
+            font-weight: bold;
+            display: block;
+            width: 100%;
+            text-align: center;
+            margin-top: 10px;
+            cursor: pointer;
+            text-transform: uppercase;
+            font-size: 0.85rem;
+        }
+
+        .btn-red { background: var(--nothing-red); color: white; }
+
+        #imageGrid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-top: 15px;
+        }
+
+        canvas, .img-preview {
+            width: 100%;
+            border-radius: 8px;
+            border: 1px solid #333;
+        }
+
+        /* Developer Section */
+        .dev-box {
+            background: var(--card);
+            padding: 30px;
+            border-radius: 20px;
+            text-align: center;
+            border: 1px solid var(--nothing-red);
+            box-shadow: 0 0 15px rgba(255, 49, 49, 0.1);
+        }
+
+        .wa-link {
+            background: #25D366;
+            color: white;
+            padding: 12px 25px;
+            text-decoration: none;
+            border-radius: 12px;
+            display: inline-block;
+            margin-top: 20px;
+            font-weight: bold;
+        }
+
+        /* Bottom Navigation */
+        .bottom-nav {
+            position: fixed;
+            bottom: 15px;
+            left: 15px;
+            right: 15px;
+            background: var(--nav-bg);
+            height: 65px;
+            border-radius: 20px;
+            display: flex;
+            justify-content: space-around;
+            align-items: center;
+            border: 1px solid rgba(128, 128, 128, 0.2);
+            box-shadow: 0 10px 25px rgba(0,0,0,0.5);
+        }
+
+        .nav-btn {
+            color: var(--text);
+            opacity: 0.4;
+            cursor: pointer;
+            font-size: 0.7rem;
+            text-align: center;
+            font-weight: bold;
+            letter-spacing: 1px;
+        }
+
+        .nav-btn.active { opacity: 1; color: var(--nothing-red); }
+
+    </style>
+</head>
+<body data-theme="dark">
+
+    <header>
+        <div class="logo">SHADOW<span>.</span>OS</div>
+        <div onclick="toggleTheme()" style="cursor:pointer; font-size: 1.2rem;">🌓</div>
+    </header>
+
+    <div id="home" class="view active">
+        <div class="pdf-frame-container">
+            <p id="h-placeholder" style="opacity:0.4; font-family: 'Space Mono';">[ SYSTEM READY ]</p>
+            <iframe id="mainViewer" style="display:none"></iframe>
+        </div>
+        <label for="pdfInp" class="btn">Open PDF Document</label>
+        <input type="file" id="pdfInp" accept="application/pdf" onchange="loadMainPDF(event)" style="display:none">
+    </div>
+
+    <div id="tools" class="view">
+        <div class="tool-card">
+            <h3 style="font-size: 1rem;">PDF ➔ Image</h3>
+            <p style="font-size: 0.75rem; opacity: 0.6; margin: 5px 0;">Extract all pages as high-quality images.</p>
+            <label for="p2iInp" class="btn btn-red">Select PDF</label>
+            <input type="file" id="p2iInp" accept="application/pdf" onchange="pdfToImage(event)" style="display:none">
+        </div>
+
+        <div class="tool-card">
+            <h3 style="font-size: 1rem;">Images ➔ PDF</h3>
+            <p style="font-size: 0.75rem; opacity: 0.6; margin: 5px 0;">Merge multiple photos into a single PDF.</p>
+            <label for="i2pInp" class="btn">Select Images</label>
+            <input type="file" id="i2pInp" accept="image/*" multiple onchange="imageToPdf(event)" style="display:none">
+            <button id="downloadPdf" class="btn btn-red" style="display:none; background: #25D366;">Download Result PDF</button>
+        </div>
+        
+        <div id="imageGrid"></div>
+    </div>
+
+    <div id="dev" class="view">
+        <div class="dev-box">
+            <h2 style="letter-spacing: 3px;">SHADOW JOKER</h2>
+            <p style="margin-top:10px; opacity:0.8; font-size: 0.9rem;">Web Developer & Tech Enthusiast</p>
+            <div style="margin: 20px 0; border-top: 1px solid #333;"></div>
+            <p style="font-family: 'Space Mono'; font-size: 0.85rem;">Contact: +8801950178309</p>
+            <a href="https://wa.me/8801950178309" class="wa-link">Message on WhatsApp</a>
+        </div>
+    </div>
+
+    <div class="bottom-nav">
+        <div class="nav-btn active" onclick="nav('home', this)">READER</div>
+        <div class="nav-btn" onclick="nav('tools', this)">TOOLS</div>
+        <div class="nav-btn" onclick="nav('dev', this)">DEV</div>
+    </div>
+
+    <script>
+        const { jsPDF } = window.jspdf;
+        pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+
+        // Navigation
+        function nav(id, el) {
+            document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+            document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+            document.getElementById(id).classList.add('active');
+            el.classList.add('active');
+        }
+
+        // Theme Toggle
+        function toggleTheme() {
+            const body = document.body;
+            body.setAttribute('data-theme', body.getAttribute('data-theme') === 'dark' ? 'light' : 'dark');
+        }
+
+        // 1. PDF Reader Logic
+        function loadMainPDF(e) {
+            const file = e.target.files[0];
+            if(file) {
+                const url = URL.createObjectURL(file);
+                const viewer = document.getElementById('mainViewer');
+                viewer.src = url;
+                viewer.style.display = 'block';
+                document.getElementById('h-placeholder').style.display = 'none';
+            }
+        }
+
+        // 2. PDF to Image Logic
+        async function pdfToImage(e) {
+            const file = e.target.files[0];
+            if(!file) return;
+            const grid = document.getElementById('imageGrid');
+            grid.innerHTML = '<p style="grid-column: 1/-1; text-align:center">Processing...</p>';
+
+            const arrayBuffer = await file.arrayBuffer();
+            const pdf = await pdfjsLib.getDocument(arrayBuffer).promise;
+
+            grid.innerHTML = '';
+            for(let i = 1; i <= pdf.numPages; i++) {
+                const page = await pdf.getPage(i);
+                const viewport = page.getViewport({scale: 1.5});
+                const canvas = document.createElement('canvas');
+                const context = canvas.getContext('2d');
+                canvas.height = viewport.height;
+                canvas.width = viewport.width;
+                await page.render({canvasContext: context, viewport: viewport}).promise;
+                grid.appendChild(canvas);
+            }
+        }
+
+        // 3. Image to PDF Logic
+        async function imageToPdf(e) {
+            const files = Array.from(e.target.files);
+            if(files.length === 0) return;
+            
+            const grid = document.getElementById('imageGrid');
+            const dlBtn = document.getElementById('downloadPdf');
+            grid.innerHTML = '<p style="grid-column: 1/-1; text-align:center">Generating PDF...</p>';
+            
+            const doc = new jsPDF();
+            
+            for(let i = 0; i < files.length; i++) {
+                const imgData = await readFileAsDataURL(files[i]);
+                if(i > 0) doc.addPage();
+                
+                // Simple positioning for professional look
+                doc.addImage(imgData, 'JPEG', 10, 10, 190, 250);
+            }
+
+            grid.innerHTML = `<p style="grid-column: 1/-1; text-align:center; color:#25D366">✓ PDF Generated (${files.length} Pages)</p>`;
+            dlBtn.style.display = 'block';
+            dlBtn.onclick = () => doc.save("ShadowJoker_Converted.pdf");
+        }
+
+        function readFileAsDataURL(file) {
+            return new Promise((resolve) => {
+                const reader = new FileReader();
+                reader.onload = () => resolve(reader.result);
+                reader.readAsDataURL(file);
+            });
+        }
+    </script>
+</body>
+</html>
