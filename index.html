@@ -34,10 +34,10 @@
         body {
             background-color: var(--bg);
             color: var(--text);
-            height: 100vh;
+            min-height: 100vh;
             display: flex;
             flex-direction: column;
-            overflow: hidden;
+            overflow-x: hidden; /* ডানে-বামে স্ক্রল বন্ধ */
         }
 
         header {
@@ -47,6 +47,10 @@
             align-items: center;
             border-bottom: 1px solid rgba(128, 128, 128, 0.2);
             backdrop-filter: blur(10px);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            background: var(--bg);
         }
 
         .logo { font-weight: 700; letter-spacing: 2px; font-size: 1.1rem; }
@@ -56,29 +60,35 @@
             display: none;
             flex: 1;
             padding: 15px;
-            overflow-y: auto;
-            padding-bottom: 100px;
+            padding-bottom: 100px; /* নেভিগেশনের জন্য জায়গা */
         }
 
         .view.active { display: block; animation: fadeIn 0.3s; }
 
         @keyframes fadeIn { from {opacity: 0;} to {opacity: 1;} }
 
-        /* PDF Viewer Container */
+        /* PDF Viewer Container - Improved */
         .pdf-frame-container {
             width: 100%;
-            height: 60vh;
+            min-height: 400px;
+            max-height: 70vh;
             background: var(--card);
             border-radius: 15px;
             border: 1px solid rgba(128, 128, 128, 0.2);
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            overflow: hidden;
+            overflow-y: auto; /* PDF স্ক্রল করার জন্য */
             margin-bottom: 15px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 10px;
         }
 
-        iframe { width: 100%; height: 100%; border: none; }
+        #pdfCanvasContainer canvas {
+            width: 100% !important;
+            height: auto !important;
+            margin-bottom: 10px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+        }
 
         /* Tools Design */
         .tool-card {
@@ -117,28 +127,6 @@
         canvas, .img-preview {
             width: 100%;
             border-radius: 8px;
-            border: 1px solid #333;
-        }
-
-        /* Developer Section */
-        .dev-box {
-            background: var(--card);
-            padding: 30px;
-            border-radius: 20px;
-            text-align: center;
-            border: 1px solid var(--nothing-red);
-            box-shadow: 0 0 15px rgba(255, 49, 49, 0.1);
-        }
-
-        .wa-link {
-            background: #25D366;
-            color: white;
-            padding: 12px 25px;
-            text-decoration: none;
-            border-radius: 12px;
-            display: inline-block;
-            margin-top: 20px;
-            font-weight: bold;
         }
 
         /* Bottom Navigation */
@@ -155,6 +143,7 @@
             align-items: center;
             border: 1px solid rgba(128, 128, 128, 0.2);
             box-shadow: 0 10px 25px rgba(0,0,0,0.5);
+            z-index: 1000;
         }
 
         .nav-btn {
@@ -169,6 +158,8 @@
 
         .nav-btn.active { opacity: 1; color: var(--nothing-red); }
 
+        .loading-text { font-family: 'Space Mono'; opacity: 0.5; margin-top: 20px; }
+
     </style>
 </head>
 <body data-theme="dark">
@@ -179,25 +170,22 @@
     </header>
 
     <div id="home" class="view active">
-        <div class="pdf-frame-container">
-            <p id="h-placeholder" style="opacity:0.4; font-family: 'Space Mono';">[ SYSTEM READY ]</p>
-            <iframe id="mainViewer" style="display:none"></iframe>
+        <div class="pdf-frame-container" id="pdfCanvasContainer">
+            <p id="h-placeholder" class="loading-text">[ SYSTEM READY - UPLOAD PDF ]</p>
         </div>
         <label for="pdfInp" class="btn">Open PDF Document</label>
-        <input type="file" id="pdfInp" accept="application/pdf" onchange="loadMainPDF(event)" style="display:none">
+        <input type="file" id="pdfInp" accept="application/pdf" onchange="renderPDF(event)" style="display:none">
     </div>
 
     <div id="tools" class="view">
         <div class="tool-card">
-            <h3 style="font-size: 1rem;">PDF ➔ Image</h3>
-            <p style="font-size: 0.75rem; opacity: 0.6; margin: 5px 0;">Extract all pages as high-quality images.</p>
+            <h3>PDF ➔ Image</h3>
             <label for="p2iInp" class="btn btn-red">Select PDF</label>
             <input type="file" id="p2iInp" accept="application/pdf" onchange="pdfToImage(event)" style="display:none">
         </div>
 
         <div class="tool-card">
-            <h3 style="font-size: 1rem;">Images ➔ PDF</h3>
-            <p style="font-size: 0.75rem; opacity: 0.6; margin: 5px 0;">Merge multiple photos into a single PDF.</p>
+            <h3>Images ➔ PDF</h3>
             <label for="i2pInp" class="btn">Select Images</label>
             <input type="file" id="i2pInp" accept="image/*" multiple onchange="imageToPdf(event)" style="display:none">
             <button id="downloadPdf" class="btn btn-red" style="display:none; background: #25D366;">Download Result PDF</button>
@@ -207,12 +195,10 @@
     </div>
 
     <div id="dev" class="view">
-        <div class="dev-box">
+        <div style="background: var(--card); padding: 30px; border-radius: 20px; text-align: center; border: 1px solid var(--nothing-red);">
             <h2 style="letter-spacing: 3px;">SHADOW JOKER</h2>
-            <p style="margin-top:10px; opacity:0.8; font-size: 0.9rem;">Web Developer & Tech Enthusiast</p>
-            <div style="margin: 20px 0; border-top: 1px solid #333;"></div>
-            <p style="font-family: 'Space Mono'; font-size: 0.85rem;">Contact: +8801950178309</p>
-            <a href="https://wa.me/8801950178309" class="wa-link">Message on WhatsApp</a>
+            <p style="margin: 10px 0; font-size: 0.9rem;">Web Developer & Tech Enthusiast</p>
+            <a href="https://wa.me/8801950178309" style="background: #25D366; color: white; padding: 10px 20px; text-decoration: none; border-radius: 10px; display: inline-block; margin-top: 15px;">WhatsApp Me</a>
         </div>
     </div>
 
@@ -226,33 +212,38 @@
         const { jsPDF } = window.jspdf;
         pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
 
-        // Navigation
-        function nav(id, el) {
-            document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
-            document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
-            document.getElementById(id).classList.add('active');
-            el.classList.add('active');
-        }
-
-        // Theme Toggle
-        function toggleTheme() {
-            const body = document.body;
-            body.setAttribute('data-theme', body.getAttribute('data-theme') === 'dark' ? 'light' : 'dark');
-        }
-
-        // 1. PDF Reader Logic
-        function loadMainPDF(e) {
+        // ১. সরাসরি PDF রেন্ডারিং (Canvas ব্যবহার করে)
+        async function renderPDF(e) {
             const file = e.target.files[0];
-            if(file) {
-                const url = URL.createObjectURL(file);
-                const viewer = document.getElementById('mainViewer');
-                viewer.src = url;
-                viewer.style.display = 'block';
-                document.getElementById('h-placeholder').style.display = 'none';
-            }
+            if(!file) return;
+
+            const container = document.getElementById('pdfCanvasContainer');
+            container.innerHTML = '<p class="loading-text">Loading Document...</p>';
+
+            const reader = new FileReader();
+            reader.onload = async function() {
+                const typedarray = new Uint8Array(this.result);
+                const pdf = await pdfjsLib.getDocument(typedarray).promise;
+                
+                container.innerHTML = ''; // ক্লিয়ার করা
+
+                for (let i = 1; i <= pdf.numPages; i++) {
+                    const page = await pdf.getPage(i);
+                    const viewport = page.getViewport({ scale: 1.5 });
+                    const canvas = document.createElement('canvas');
+                    const context = canvas.getContext('2d');
+                    
+                    canvas.height = viewport.height;
+                    canvas.width = viewport.width;
+                    
+                    await page.render({ canvasContext: context, viewport: viewport }).promise;
+                    container.appendChild(canvas);
+                }
+            };
+            reader.readAsArrayBuffer(file);
         }
 
-        // 2. PDF to Image Logic
+        // ২. PDF to Image Logic
         async function pdfToImage(e) {
             const file = e.target.files[0];
             if(!file) return;
@@ -265,7 +256,7 @@
             grid.innerHTML = '';
             for(let i = 1; i <= pdf.numPages; i++) {
                 const page = await pdf.getPage(i);
-                const viewport = page.getViewport({scale: 1.5});
+                const viewport = page.getViewport({scale: 1.2});
                 const canvas = document.createElement('canvas');
                 const context = canvas.getContext('2d');
                 canvas.height = viewport.height;
@@ -275,7 +266,7 @@
             }
         }
 
-        // 3. Image to PDF Logic
+        // ৩. Image to PDF Logic
         async function imageToPdf(e) {
             const files = Array.from(e.target.files);
             if(files.length === 0) return;
@@ -285,18 +276,15 @@
             grid.innerHTML = '<p style="grid-column: 1/-1; text-align:center">Generating PDF...</p>';
             
             const doc = new jsPDF();
-            
             for(let i = 0; i < files.length; i++) {
                 const imgData = await readFileAsDataURL(files[i]);
                 if(i > 0) doc.addPage();
-                
-                // Simple positioning for professional look
-                doc.addImage(imgData, 'JPEG', 10, 10, 190, 250);
+                doc.addImage(imgData, 'JPEG', 10, 10, 190, 270);
             }
 
-            grid.innerHTML = `<p style="grid-column: 1/-1; text-align:center; color:#25D366">✓ PDF Generated (${files.length} Pages)</p>`;
+            grid.innerHTML = `<p style="grid-column: 1/-1; text-align:center; color:#25D366">✓ Done (${files.length} Pages)</p>`;
             dlBtn.style.display = 'block';
-            dlBtn.onclick = () => doc.save("ShadowJoker_Converted.pdf");
+            dlBtn.onclick = () => doc.save("Converted_by_ShadowJoker.pdf");
         }
 
         function readFileAsDataURL(file) {
@@ -305,6 +293,20 @@
                 reader.onload = () => resolve(reader.result);
                 reader.readAsDataURL(file);
             });
+        }
+
+        // Navigation & Theme
+        function nav(id, el) {
+            document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+            document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+            document.getElementById(id).classList.add('active');
+            el.classList.add('active');
+            window.scrollTo(0,0);
+        }
+
+        function toggleTheme() {
+            const body = document.body;
+            body.setAttribute('data-theme', body.getAttribute('data-theme') === 'dark' ? 'light' : 'dark');
         }
     </script>
 </body>
